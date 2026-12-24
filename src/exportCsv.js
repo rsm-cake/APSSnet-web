@@ -1,8 +1,9 @@
 export function downloadCsv(filename, headers, rows) {
   const escapeCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
   const csvContent = [
-    headers.map(escapeCell).join(';'),
-    ...rows.map((row) => row.map(escapeCell).join(';')),
+    'sep=,',
+    headers.map(escapeCell).join(','),
+    ...rows.map((row) => row.map(escapeCell).join(',')),
   ].join('\n');
 
   const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
