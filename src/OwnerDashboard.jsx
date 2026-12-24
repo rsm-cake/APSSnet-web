@@ -65,7 +65,7 @@ export default function OwnerDashboard({ user, onLogout }) {
       <header className="relative z-10 border-b border-white/10 bg-slate-900/75 backdrop-blur-xl sticky top-0">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/logo.jpg" alt="APSSnet" className="w-9 h-9 rounded-xl object-cover border border-purple-500/50" />
+            <img src="logo.jpg" alt="APSSnet" className="w-9 h-9 rounded-xl object-cover border border-purple-500/50" />
             <div>
               <h1 className="font-extrabold text-base tracking-wide text-white flex items-center gap-2">
                 APSSnet <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 inline-flex items-center gap-1"><Crown className="w-3 h-3" /> OWNER</span>

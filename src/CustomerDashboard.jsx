@@ -109,7 +109,7 @@ export default function CustomerDashboard({ customer, onLogout, onUpdateCustomer
       <header className="relative z-10 border-b border-white/10 bg-slate-900/70 backdrop-blur-xl sticky top-0">
         <div className="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/logo.jpg" alt="APSSnet" className="w-9 h-9 rounded-xl object-cover border border-orange-500/50" />
+            <img src="logo.jpg" alt="APSSnet" className="w-9 h-9 rounded-xl object-cover border border-orange-500/50" />
             <div>
               <h1 className="font-extrabold text-base tracking-wide bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">APSSnet</h1>
               <p className="text-[11px] text-slate-400 font-mono">{customer.phone}</p>

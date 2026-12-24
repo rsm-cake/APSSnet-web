@@ -105,7 +105,7 @@ export default function App() {
         <div className="flex flex-col items-center text-center mb-7">
           <div className="relative mb-3">
             <div className="absolute inset-0 bg-orange-500 rounded-2xl blur-md opacity-50 animate-pulse" />
-            <img src="/logo.jpg" alt="APSSnet" className="relative w-20 h-20 object-cover rounded-2xl border-2 border-orange-500/60 shadow-lg" />
+            <img src="logo.jpg" alt="APSSnet" className="relative w-20 h-20 object-cover rounded-2xl border-2 border-orange-500/60 shadow-lg" />
           </div>
           <h1 className="text-3xl font-extrabold tracking-wide bg-gradient-to-r from-orange-400 via-amber-300 to-orange-500 bg-clip-text text-transparent">
             APSSnet
