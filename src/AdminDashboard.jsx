@@ -53,7 +53,7 @@ export default function AdminDashboard({ user, onLogout }) {
     if (!psbName || !psbPhone || !psbAddress) return alert('Lengkapi data calon pelanggan!');
     setSubmitting(true);
     try {
-      const randomOffset = () => (Math.random() - 0.5) * 0.002;
+      const randomOffset = () => (Math.random() - 0.5) * 0.0005;
       const { error } = await supabase.from('tickets').insert([{
         type: 'PSB', customer_name: psbName, customer_phone: psbPhone, address: psbAddress,
         notes: psbNotes || 'Pemasangan baru (PSB) dari Admin.', status: 'pending', odp_code: psbOdp,

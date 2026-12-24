@@ -13,7 +13,7 @@ const createNodeIcon = (color, label) => {
 };
 
 export default function FtthMap({ nodes = [], customers = [], tickets = [], focusCoords, fullScreen = false }) {
-  const defaultCenter = focusCoords || [-6.3760, 106.8245];
+  const defaultCenter = focusCoords || [-6.3761, 106.8247];
   const olt = nodes.find((n) => n.type === 'OLT');
   const odc = nodes.find((n) => n.type === 'ODC');
   const odps = nodes.filter((n) => n.type === 'ODP');
@@ -26,7 +26,7 @@ export default function FtthMap({ nodes = [], customers = [], tickets = [], focu
 
   return (
     <div className={`w-full ${fullScreen ? 'h-[calc(100vh-210px)] min-h-[520px]' : 'h-[400px]'} rounded-2xl overflow-hidden border border-white/15 shadow-2xl relative z-0`}>
-      <MapContainer center={defaultCenter} zoom={16} style={{ height: '100%', width: '100%' }}>
+      <MapContainer center={defaultCenter} zoom={18} style={{ height: '100%', width: '100%' }}>
         <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
         {olt && odc && <Polyline positions={[[olt.lat, olt.lng], [odc.lat, odc.lng]]} pathOptions={{ color: '#f97316', weight: 4 }} />}
