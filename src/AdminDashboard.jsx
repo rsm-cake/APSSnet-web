@@ -2,17 +2,18 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users, UserPlus, AlertTriangle, CheckCircle2, XCircle,
-  LogOut, Send, Map, MapPin, Phone, Wifi, X, Share2
+  LogOut, Send, Map, MapPin, Phone, Wifi, X, Share2, Download
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import NetworkBackground from './NetworkBackground';
 import FtthMap from './FtthMap';
+import { downloadCsv } from './exportCsv';
 
 export default function AdminDashboard({ user, onLogout }) {
   const [customers, setCustomers] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [nodes, setNodes] = useState([]);
-  const [activeTab, setActiveTab] = useState('customers'); // 'customers' | 'map' | 'psb' | 'los'
+  const [activeTab, setActiveTab] = useState('customers');
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [mapFocus, setMapFocus] = useState(null);
 
@@ -40,9 +41,7 @@ export default function AdminDashboard({ user, onLogout }) {
     if (nRes.data) setNodes(nRes.data);
   };
 
-  useEffect(() => {
-    fetchAll();
-  }, []);
+  useEffect(() => { fetchAll(); }, []);
 
   const handleStatusChange = async (custId, newStatus) => {
     await supabase.from('customers').update({ status: newStatus }).eq('id', custId);
@@ -54,27 +53,17 @@ export default function AdminDashboard({ user, onLogout }) {
     if (!psbName || !psbPhone || !psbAddress) return alert('Lengkapi data calon pelanggan!');
     setSubmitting(true);
     try {
-      const randomOffset = () => (Math.random() - 0.5) * 0.003;
+      const randomOffset = () => (Math.random() - 0.5) * 0.002;
       const { error } = await supabase.from('tickets').insert([{
-        type: 'PSB',
-        customer_name: psbName,
-        customer_phone: psbPhone,
-        address: psbAddress,
-        notes: psbNotes || 'Pemasangan baru (PSB) dari Admin.',
-        status: 'pending',
-        odp_code: psbOdp,
-        lat: -6.1690 + randomOffset(),
-        lng: 106.7590 + randomOffset(),
+        type: 'PSB', customer_name: psbName, customer_phone: psbPhone, address: psbAddress,
+        notes: psbNotes || 'Pemasangan baru (PSB) dari Admin.', status: 'pending', odp_code: psbOdp,
+        lat: -6.3765 + randomOffset(), lng: 106.8248 + randomOffset(),
       }]);
       if (error) throw error;
       alert('Tugas PSB berhasil dikirim ke Teknisi!');
       setPsbName(''); setPsbPhone(''); setPsbAddress(''); setPsbNotes('');
       fetchAll();
-    } catch (err) {
-      alert('Gagal membuat PSB: ' + err.message);
-    } finally {
-      setSubmitting(false);
-    }
+    } catch (err) { alert('Gagal: ' + err.message); } finally { setSubmitting(false); }
   };
 
   const handleCreateLos = async (e) => {
@@ -85,25 +74,23 @@ export default function AdminDashboard({ user, onLogout }) {
     try {
       await supabase.from('customers').update({ status: 'los' }).eq('id', target.id);
       const { error } = await supabase.from('tickets').insert([{
-        type: 'LOS',
-        customer_name: target.name,
-        customer_phone: target.phone,
-        address: target.address,
-        notes: losNotes || 'Indikasi LOS / kabel putus, mohon pengecekan lapangan.',
-        status: 'pending',
-        odp_code: target.odp_code || 'ODP-01',
-        lat: target.lat || -6.1695,
-        lng: target.lng || 106.7595,
+        type: 'LOS', customer_name: target.name, customer_phone: target.phone, address: target.address,
+        notes: losNotes || 'Indikasi LOS / kabel putus.', status: 'pending', odp_code: target.odp_code || 'ODP-01',
+        lat: target.lat || -6.3765, lng: target.lng || 106.8248,
       }]);
       if (error) throw error;
-      alert(`Tiket LOS untuk ${target.name} berhasil dikirim ke Teknisi!`);
+      alert(`Tiket LOS untuk ${target.name} dikirim ke Teknisi!`);
       setLosNotes('');
       fetchAll();
-    } catch (err) {
-      alert('Gagal membuat tiket LOS: ' + err.message);
-    } finally {
-      setSubmitting(false);
-    }
+    } catch (err) { alert('Gagal: ' + err.message); } finally { setSubmitting(false); }
+  };
+
+  const handleExportCustomers = () => {
+    downloadCsv(
+      'APSSnet_Data_Pelanggan_Admin',
+      ['Nama Pelanggan', 'No HP', 'Alamat', 'Paket', 'ODP', 'Status', 'Latitude', 'Longitude'],
+      customers.map((c) => [c.name, c.phone, c.address, c.package_name, c.odp_code, c.status.toUpperCase(), c.lat, c.lng])
+    );
   };
   const onlineCount = customers.filter((c) => c.status === 'online').length;
   const offlineCount = customers.filter((c) => c.status === 'offline').length;
@@ -118,7 +105,6 @@ export default function AdminDashboard({ user, onLogout }) {
   return (
     <div className="min-h-screen bg-slate-950 text-white relative overflow-x-hidden pb-10">
       <NetworkBackground />
-
       <header className="relative z-10 border-b border-white/10 bg-slate-900/75 backdrop-blur-xl sticky top-0">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -137,7 +123,6 @@ export default function AdminDashboard({ user, onLogout }) {
       </header>
 
       <main className="relative z-10 max-w-7xl mx-auto px-4 pt-5 space-y-5">
-        {/* Navigasi 4 Halaman Terpisah */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-white/10">
           <button onClick={() => setActiveTab('customers')} className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${activeTab === 'customers' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}>
             <Users className="w-4 h-4" /> Daftar Pelanggan ({customers.length})
@@ -153,7 +138,6 @@ export default function AdminDashboard({ user, onLogout }) {
           </button>
         </div>
 
-        {/* HALAMAN 1: DAFTAR PELANGGAN */}
         {activeTab === 'customers' && (
           <div className="space-y-5">
             <div className="grid grid-cols-3 gap-3">
@@ -172,9 +156,11 @@ export default function AdminDashboard({ user, onLogout }) {
             </div>
 
             <div className="bg-slate-900/75 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden">
-              <div className="p-4 border-b border-white/10 flex items-center justify-between">
+              <div className="p-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-white flex items-center gap-2"><Users className="w-4 h-4 text-emerald-400" /> Status Pelanggan Real-Time</h2>
-                <span className="text-[11px] text-orange-400">Klik nama pelanggan untuk detail & share lokasi</span>
+                <button onClick={handleExportCustomers} className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+                  <Download className="w-3.5 h-3.5" /> Export Excel (CSV)
+                </button>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -218,92 +204,61 @@ export default function AdminDashboard({ user, onLogout }) {
           </div>
         )}
 
-        {/* HALAMAN 2: PETA FTTH FULL LAYAR */}
         {activeTab === 'map' && (
           <div className="bg-slate-900/75 backdrop-blur-xl border border-white/10 rounded-3xl p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <Wifi className="w-4 h-4 text-orange-400" /> Peta Topologi Jaringan FTTH (Klik Pin untuk Detail & Share Lokasi ke Teknisi)
-              </h2>
-              <div className="flex flex-wrap gap-2 text-[10px] font-bold">
-                <span className="px-2 py-0.5 rounded bg-orange-600/30 text-orange-300 border border-orange-500/40">● OLT</span>
-                <span className="px-2 py-0.5 rounded bg-sky-600/30 text-sky-300 border border-sky-500/40">● ODC</span>
-                <span className="px-2 py-0.5 rounded bg-purple-600/30 text-purple-300 border border-purple-500/40">● ODP</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-600/30 text-emerald-300 border border-emerald-500/40">● Online</span>
-                <span className="px-2 py-0.5 rounded bg-rose-600/30 text-rose-300 border border-rose-500/40">● LOS / Offline</span>
-              </div>
-            </div>
+            <h2 className="text-sm font-bold text-white flex items-center gap-2"><Wifi className="w-4 h-4 text-orange-400" /> Peta Topologi Jaringan FTTH Beji, Depok</h2>
             <FtthMap nodes={nodes} customers={customers} tickets={tickets} focusCoords={mapFocus} fullScreen={true} />
           </div>
         )}
 
-        {/* HALAMAN 3: FORM PSB */}
         {activeTab === 'psb' && (
           <motion.form initial={{ opacity: 0 }} animate={{ opacity: 1 }} onSubmit={handleCreatePsb}
             className="bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-3xl p-6 max-w-xl mx-auto space-y-4">
             <h2 className="text-base font-bold text-sky-400 flex items-center gap-2"><UserPlus className="w-5 h-5" /> Kirim Tugas Pemasangan Baru (PSB) ke Teknisi</h2>
-            <div>
-              <label className="block text-xs text-slate-300 mb-1">Nama Calon Pelanggan</label>
-              <input type="text" required value={psbName} onChange={(e) => setPsbName(e.target.value)} placeholder="Contoh: Hendra Wijaya"
-                className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
-            </div>
+            <input type="text" required value={psbName} onChange={(e) => setPsbName(e.target.value)} placeholder="Nama Calon Pelanggan" className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs text-slate-300 mb-1">Nomor Telepon / WA</label>
-                <input type="tel" required value={psbPhone} onChange={(e) => setPsbPhone(e.target.value)} placeholder="0812xxxxxxxx"
-                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-300 mb-1">Titik ODP Terdekat</label>
-                <select value={psbOdp} onChange={(e) => setPsbOdp(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-sky-500">
-                  <option value="ODP-01">ODP-01</option>
-                  <option value="ODP-02">ODP-02</option>
-                </select>
-              </div>
+              <select value={psbOdp} onChange={(e) => setPsbOdp(e.target.value)}
+                className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-sky-500">
+                <option value="ODP-01">ODP-01</option>
+                <option value="ODP-02">ODP-02</option>
+              </select>
             </div>
-            <div>
-              <label className="block text-xs text-slate-300 mb-1">Alamat Lengkap Pemasangan</label>
-              <input type="text" required value={psbAddress} onChange={(e) => setPsbAddress(e.target.value)} placeholder="Jl. Melati No. 5, RT 04"
-                className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-300 mb-1">Catatan / Paket Pilihan</label>
-              <textarea rows="2" value={psbNotes} onChange={(e) => setPsbNotes(e.target.value)} placeholder="Contoh: Pasang paket Bulanan 20 Mbps"
-                className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
-            </div>
-            <button disabled={submitting} type="submit" className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+            <input type="text" required value={psbAddress} onChange={(e) => setPsbAddress(e.target.value)}
+              placeholder="Alamat Lengkap di Beji, Depok"
+              className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
+            <textarea rows="2" value={psbNotes} onChange={(e) => setPsbNotes(e.target.value)}
+              placeholder="Catatan / Paket Pilihan"
+              className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
+            <button disabled={submitting} type="submit"
+              className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
               <Send className="w-4 h-4" /> {submitting ? 'Mengirim...' : 'Kirim Tugas PSB ke Teknisi'}
             </button>
           </motion.form>
         )}
-        {/* HALAMAN 4: FORM TIKET LOS */}
+
         {activeTab === 'los' && (
           <motion.form initial={{ opacity: 0 }} animate={{ opacity: 1 }} onSubmit={handleCreateLos}
             className="bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-3xl p-6 max-w-xl mx-auto space-y-4">
-            <h2 className="text-base font-bold text-rose-400 flex items-center gap-2"><AlertTriangle className="w-5 h-5" /> Buat Tiket Gangguan / Kabel Putus (LOS)</h2>
-            <div>
-              <label className="block text-xs text-slate-300 mb-1">Pilih Pelanggan Bermasalah</label>
-              <select value={losCustomerId} onChange={(e) => setLosCustomerId(e.target.value)}
-                className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-rose-500">
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name} — {c.phone} ({c.odp_code})</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-slate-300 mb-1">Keterangan Kerusakan / Lokasi Putus</label>
-              <textarea rows="3" required value={losNotes} onChange={(e) => setLosNotes(e.target.value)} placeholder="Contoh: Lampu LOS merah berkedip, kabel putus di tiang gang 3"
-                className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-rose-500" />
-            </div>
-            <button disabled={submitting} type="submit" className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+            <h2 className="text-base font-bold text-rose-400 flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5" /> Buat Tiket Gangguan / Kabel Putus (LOS)
+            </h2>
+            <select value={losCustomerId} onChange={(e) => setLosCustomerId(e.target.value)}
+              className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-rose-500">
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>{c.name} — {c.phone} ({c.odp_code})</option>
+              ))}
+            </select>
+            <textarea rows="3" required value={losNotes} onChange={(e) => setLosNotes(e.target.value)}
+              placeholder="Keterangan Kerusakan / Lokasi Putus"
+              className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-rose-500" />
+            <button disabled={submitting} type="submit"
+              className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
               <Send className="w-4 h-4" /> {submitting ? 'Mengirim...' : 'Kirim Tiket LOS ke Teknisi'}
             </button>
           </motion.form>
         )}
       </main>
 
-      {/* MODAL DETAIL PELANGGAN */}
       <AnimatePresence>
         {selectedCustomer && (
           <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -323,18 +278,11 @@ export default function AdminDashboard({ user, onLogout }) {
                 <p className="flex items-start gap-2"><MapPin className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" /> <span>{selectedCustomer.address}</span></p>
                 <p className="flex items-center gap-2"><Wifi className="w-4 h-4 text-sky-400" /> Paket: <strong className="text-white">{selectedCustomer.package_name || '-'}</strong></p>
                 <p>Titik ODP: <span className="font-mono font-bold text-purple-400">{selectedCustomer.odp_code || '-'}</span></p>
-                <p className="text-[11px] text-slate-400 font-mono">Koordinat: {selectedCustomer.lat}, {selectedCustomer.lng}</p>
               </div>
               {selectedCustomer.lat && selectedCustomer.lng && (
                 <div className="pt-3 border-t border-white/10 flex gap-2">
-                  <button
-                    onClick={() => {
-                      setMapFocus([selectedCustomer.lat, selectedCustomer.lng]);
-                      setSelectedCustomer(null);
-                      setActiveTab('map');
-                    }}
-                    className="flex-1 py-2.5 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
+                  <button onClick={() => { setMapFocus([selectedCustomer.lat, selectedCustomer.lng]); setSelectedCustomer(null); setActiveTab('map'); }}
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
                     <Map className="w-4 h-4" /> Lihat di Peta
                   </button>
                   <a href={getWaShareLink(selectedCustomer)} target="_blank" rel="noreferrer"

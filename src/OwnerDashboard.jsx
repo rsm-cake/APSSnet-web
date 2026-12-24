@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Crown, Wallet, Users, CheckCircle2, XCircle,
-  LogOut, Receipt, Wifi, TrendingUp, Map, Phone, MapPin, X
+  LogOut, Receipt, Wifi, TrendingUp, Map, Phone, MapPin, X, Download
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import NetworkBackground from './NetworkBackground';
 import FtthMap from './FtthMap';
+import { downloadCsv } from './exportCsv';
 
 export default function OwnerDashboard({ user, onLogout }) {
   const [transactions, setTransactions] = useState([]);
@@ -36,14 +37,31 @@ export default function OwnerDashboard({ user, onLogout }) {
   const formatRupiah = (num) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
 
+  const handleExportFinance = () => {
+    downloadCsv(
+      'APSSnet_Laporan_Keuangan_Owner',
+      ['Tanggal', 'Nama Pelanggan', 'No HP', 'Paket', 'Metode Bayar', 'Nominal (Rp)', 'Status'],
+      transactions.map((tx) => [
+        new Date(tx.created_at).toLocaleDateString('id-ID'),
+        tx.customer_name, tx.customer_phone, tx.package_name, tx.payment_method, tx.amount, tx.status.toUpperCase()
+      ])
+    );
+  };
+
+  const handleExportCustomersOwner = () => {
+    downloadCsv(
+      'APSSnet_Monitoring_Pelanggan_Owner',
+      ['Nama Pelanggan', 'No HP', 'Alamat', 'Paket', 'ODP', 'Status'],
+      customers.map((c) => [c.name, c.phone, c.address, c.package_name, c.odp_code, c.status.toUpperCase()])
+    );
+  };
+
   const totalRevenue = transactions.reduce((sum, tx) => sum + (tx.amount || 0), 0);
   const activeCustomers = customers.filter((c) => c.status === 'online').length;
   const inactiveCustomers = customers.filter((c) => c.status !== 'online').length;
-
   return (
     <div className="min-h-screen bg-slate-950 text-white relative overflow-x-hidden pb-10">
       <NetworkBackground />
-
       <header className="relative z-10 border-b border-white/10 bg-slate-900/75 backdrop-blur-xl sticky top-0">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -60,6 +78,7 @@ export default function OwnerDashboard({ user, onLogout }) {
           </button>
         </div>
       </header>
+
       <main className="relative z-10 max-w-7xl mx-auto px-4 pt-5 space-y-5">
         <div className="grid grid-cols-2 gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-white/10 max-w-md">
           <button onClick={() => setActiveTab('finance')} className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${activeTab === 'finance' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}>
@@ -73,51 +92,40 @@ export default function OwnerDashboard({ user, onLogout }) {
         {activeTab === 'finance' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                className="bg-gradient-to-br from-purple-900/50 to-slate-900/80 backdrop-blur-xl border border-purple-500/40 rounded-3xl p-5 shadow-xl">
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-gradient-to-br from-purple-900/50 to-slate-900/80 backdrop-blur-xl border border-purple-500/40 rounded-3xl p-5 shadow-xl">
                 <p className="text-xs text-purple-300 flex items-center gap-1.5 font-semibold"><Wallet className="w-4 h-4 text-purple-400" /> Total Uang Masuk</p>
                 <p className="text-2xl sm:text-3xl font-extrabold text-white mt-2">{formatRupiah(totalRevenue)}</p>
                 <p className="text-[11px] text-emerald-400 mt-1.5 flex items-center gap-1"><TrendingUp className="w-3.5 h-3.5" /> {transactions.length} Transaksi Lunas</p>
               </motion.div>
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
-                className="bg-slate-900/75 backdrop-blur-xl border border-emerald-500/30 rounded-3xl p-5">
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="bg-slate-900/75 backdrop-blur-xl border border-emerald-500/30 rounded-3xl p-5">
                 <p className="text-xs text-emerald-300 flex items-center gap-1.5 font-semibold"><CheckCircle2 className="w-4 h-4 text-emerald-400" /> Pelanggan Aktif (Online)</p>
                 <p className="text-3xl font-extrabold text-white mt-2">{activeCustomers} <span className="text-sm font-normal text-slate-400">Orang</span></p>
                 <p className="text-[11px] text-slate-400 mt-1.5">Berlangganan aktif & lancar</p>
               </motion.div>
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-                className="bg-slate-900/75 backdrop-blur-xl border border-rose-500/30 rounded-3xl p-5">
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-slate-900/75 backdrop-blur-xl border border-rose-500/30 rounded-3xl p-5">
                 <p className="text-xs text-rose-300 flex items-center gap-1.5 font-semibold"><XCircle className="w-4 h-4 text-rose-400" /> Tidak Aktif / Isolir / LOS</p>
                 <p className="text-3xl font-extrabold text-white mt-2">{inactiveCustomers} <span className="text-sm font-normal text-slate-400">Orang</span></p>
                 <p className="text-[11px] text-slate-400 mt-1.5">Belum perpanjang atau gangguan</p>
               </motion.div>
             </div>
-
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-slate-900/75 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden">
-                <div className="p-4 border-b border-white/10">
+                <div className="p-4 border-b border-white/10 flex items-center justify-between">
                   <h2 className="text-sm font-bold text-white flex items-center gap-2"><Receipt className="w-4 h-4 text-purple-400" /> Riwayat Pembayaran Masuk</h2>
+                  <button onClick={handleExportFinance} className="px-2.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer">
+                    <Download className="w-3.5 h-3.5" /> Export Keuangan
+                  </button>
                 </div>
                 <div className="overflow-x-auto max-h-96">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-950/60 text-slate-400 sticky top-0">
-                      <tr>
-                        <th className="p-3.5">Pelanggan</th>
-                        <th className="p-3.5">Paket & Metode</th>
-                        <th className="p-3.5 text-right">Nominal</th>
-                      </tr>
+                      <tr><th className="p-3.5">Pelanggan</th><th className="p-3.5">Paket & Metode</th><th className="p-3.5 text-right">Nominal</th></tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
                       {transactions.map((tx) => (
                         <tr key={tx.id} className="hover:bg-white/5">
-                          <td className="p-3.5">
-                            <p className="font-bold text-white">{tx.customer_name}</p>
-                            <p className="text-[11px] text-slate-400 font-mono">{tx.customer_phone}</p>
-                          </td>
-                          <td className="p-3.5">
-                            <p className="text-slate-200">{tx.package_name}</p>
-                            <span className="inline-block mt-0.5 px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-semibold">{tx.payment_method}</span>
-                          </td>
+                          <td className="p-3.5"><p className="font-bold text-white">{tx.customer_name}</p><p className="text-[11px] text-slate-400 font-mono">{tx.customer_phone}</p></td>
+                          <td className="p-3.5"><p className="text-slate-200">{tx.package_name}</p><span className="inline-block mt-0.5 px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-semibold">{tx.payment_method}</span></td>
                           <td className="p-3.5 text-right font-extrabold text-emerald-400">+{formatRupiah(tx.amount)}</td>
                         </tr>
                       ))}
@@ -129,16 +137,14 @@ export default function OwnerDashboard({ user, onLogout }) {
               <div className="bg-slate-900/75 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden">
                 <div className="p-4 border-b border-white/10 flex items-center justify-between">
                   <h2 className="text-sm font-bold text-white flex items-center gap-2"><Users className="w-4 h-4 text-orange-400" /> Monitoring Pelanggan ({customers.length})</h2>
-                  <span className="text-[11px] text-orange-400">Klik nama untuk detail</span>
+                  <button onClick={handleExportCustomersOwner} className="px-2.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer">
+                    <Download className="w-3.5 h-3.5" /> Export Pelanggan
+                  </button>
                 </div>
                 <div className="overflow-x-auto max-h-96">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-950/60 text-slate-400 sticky top-0">
-                      <tr>
-                        <th className="p-3.5">Nama</th>
-                        <th className="p-3.5">Paket</th>
-                        <th className="p-3.5 text-right">Status</th>
-                      </tr>
+                      <tr><th className="p-3.5">Nama</th><th className="p-3.5">Paket</th><th className="p-3.5 text-right">Status</th></tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
                       {customers.map((c) => (
@@ -165,7 +171,7 @@ export default function OwnerDashboard({ user, onLogout }) {
 
         {activeTab === 'map' && (
           <div className="bg-slate-900/75 backdrop-blur-xl border border-white/10 rounded-3xl p-4 space-y-3">
-            <h2 className="text-sm font-bold text-white flex items-center gap-2"><Wifi className="w-4 h-4 text-orange-400" /> Peta Infrastruktur & Pelanggan APSSnet (Klik Pin untuk Detail)</h2>
+            <h2 className="text-sm font-bold text-white flex items-center gap-2"><Wifi className="w-4 h-4 text-orange-400" /> Peta Infrastruktur & Pelanggan APSSnet Beji, Depok</h2>
             <FtthMap nodes={nodes} customers={customers} tickets={tickets} focusCoords={mapFocus} fullScreen={true} />
           </div>
         )}
@@ -190,10 +196,8 @@ export default function OwnerDashboard({ user, onLogout }) {
                 <p>Titik ODP: <span className="font-mono font-bold text-purple-400">{selectedCustomer.odp_code || '-'}</span></p>
               </div>
               {selectedCustomer.lat && selectedCustomer.lng && (
-                <button
-                  onClick={() => { setMapFocus({ lat: selectedCustomer.lat, lng: selectedCustomer.lng }); setSelectedCustomer(null); setActiveTab('map'); }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                >
+                <button onClick={() => { setMapFocus([selectedCustomer.lat, selectedCustomer.lng]); setSelectedCustomer(null); setActiveTab('map'); }}
+                  className="w-full py-2.5 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
                   <Map className="w-4 h-4" /> Lihat Lokasi di Peta Full Layar
                 </button>
               )}
